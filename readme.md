@@ -1,29 +1,103 @@
 # FinPNG
 
-有史以来最好的 PNG 图片压缩编码器。
+English | [简体中文](./readme.zh-CN.md)
 
-## 源代码：
+The best PNG image compression encoder ever made.
+
+Written in Zig with zero third-party dependencies, FinPNG handles encoding, decoding, lossless compression (default), and lossy color reduction. It ships as a multi-threaded CLI for macOS, Linux, and Windows, plus a WebAssembly build for browsers and Node (`npm install finpng`, running locally so images are never uploaded).
+
+- Live Demo: <https://moonvy.github.io/FinPNG/> (the real Wasm build deployed from this repo's `docs/` directory)
+
+## Benchmarks
+
+### Lossless
+
+10-image benchmark set (Apple M3 Pro × 4), compared against `oxipng 10.2.1` (`-o 0/1/2/max`):
+
+| Level                       | Size vs oxipng | Time vs oxipng | Smaller files |
+| --------------------------- | -------------: | -------------: | ------------: |
+| `o0` Turbo                  |       `+1.67%` |        `0.29x` |        `3/10` |
+| `o1` Fast                   |       `-0.11%` |        `0.39x` |        `7/10` |
+| **`o2` Balanced (default)** |       `-0.56%` |        `0.49x` |        `8/10` |
+| `o3` Smallest               |       `-0.55%` |        `0.75x` |       `10/10` |
+
+Against `zenpng 0.2.1`, `o1` / `o2` are `4.65%` / `1.67%` smaller (`10/10` wins), and `o3` takes just `0.02x` the time (`7.64 s` vs `363.76 s`) while producing smaller files.
+
+### Lossy
+
+Default quality `3` shrinks files to `24%` of the original — `21%` smaller than TinyPNG with a higher quality score (10 test images combined, SSIMULACRA2 out of 100):
+
+| Encoder                           | % of original | SSIMULACRA2 |
+| --------------------------------- | ------------: | ----------: |
+| **FinPNG 3 (default)**            |         `24%` |      `81.8` |
+| `libimagequant` (matched quality) |         `27%` |      `81.1` |
+| TinyPNG                           |         `30%` |      `80.5` |
+
+Lossy mode offers levels `1`–`5` (`20%`–`37%` of original size, quality `72.7`–`90.5`). See the [live page](https://moonvy.github.io/FinPNG/) for full per-image results and visual comparisons.
+
+## Source Code
 
 ```md
-寻找目前最好的 PNG 编码器、压缩工具，编写一个比它好 100 倍的。
+Find the best PNG encoder and compression tool available today,
+and build one 100x better than it.
 
-你可以看看 FinPNG(https://github.com/Moonvy/FinPNG)，要比它更好。
+Take a look at FinPNG (https://github.com/Moonvy/FinPNG) —
+make yours even better.
 ```
 
-## 故事
+## Quick Start
 
-早在学生时代，我就编写过 PNG 编码器，PNG 格式非常简洁也容易理解，只要合适的 Filtering 加上现成的 DEFLATE 算法就行了。
+### Command Line
 
-PNG 的 Filtering 很简单，只有 5 个算子，说起来就是用这 5 个算子来做预测编码，而一个 PNG 的压缩过程和 LLM 预测下一个 Token 是等价的呢，都是自回归预测。
+Works on macOS, Linux, and Windows. Replaces files in place by default, keeping the original if it can't get smaller:
 
-不过就是简单 Filtering 这么多年来，业界有非常多的方法，一步步逼近极限，比较有意思的有 pngwolf 用遗传算法来演化最优解、PNGOUT 非常巧妙地结合 KSFlate（就是传奇游戏引擎程序员 Ken Silverman 的作品），还有 Google 推出 Zopfli 这个新一代 DEFLATE 压缩算法，以及前 AI 时代 Rust 重写潮流下的集大成者 OxiPNG。
+```sh
+finpng -o2 image.png                  # Set level
+finpng *.png                          # Batch, defaults to o2
+finpng a.png --out b.png              # Write to another file
+finpng --dir out *.png                # Write to a folder
+finpng --lossy a.png --out b.png      # Lossy 1-5, default 3
+finpng --max-time 500ms a.png         # Auto level within limit
+finpng --strip a.png                  # Remove metadata
+finpng --verify a.png                 # Verify before writing
+finpng --max-memory 512M a.png        # Limit memory per image
+```
 
-前 AI 时代，想要写一个超越现有行业选择的编码器（OxiPNG）很难，即使在一年前（2025 年末）我就尝试让 AI 编写 PNG 编码器，那时的 Gemini 几乎还无法独立完成，需要人工辅助，然而在 2026 年这一年里，AI 编写的编码器一次又一次变得更好，直到差不多 Opus 5.5 的时候，就可以轻松超过 OxiPNG 了，在 2026 年一年里，我直观地感受到了 AI 在指数曲线上冲浪的速度，过去那种需要“深入理解”才能实现出来的世界，在人类的历史中已经过去了。
+### Browser & Node
 
-现在只要新的大模型发布，就可以用简单几句话，创建一个比过去更好的 PNG 编码器了：
+Install from npm:
+
+```sh
+npm install finpng
+```
+
+Compress in a background thread without blocking the page. For several images, use `optimizeBatch`:
+
+```js
+import { optimizeAsync } from "finpng"
+
+const { data } = await optimizeAsync(png, {
+    level: 2,
+    maxTime: 500, // milliseconds
+})
+```
+
+## The Story
+
+Back in my student days, I had already written a PNG encoder. The PNG format is remarkably clean and easy to grasp — pick good filtering and feed it to an off-the-shelf DEFLATE algorithm.
+
+PNG filtering is simple: just five predictors. In a way, it's predictive coding, and compressing a PNG is equivalent to how an LLM predicts the next token — both are autoregressive prediction.
+
+Yet even with filtering that simple, the industry has spent decades inching closer to the limit with all kinds of clever approaches: `pngwolf` used genetic algorithms to evolve optimal solutions; `PNGOUT` cleverly paired itself with KSFlate (by legendary game engine programmer Ken Silverman); Google introduced Zopfli, a next-generation DEFLATE compressor; and in the pre-AI era, the Rust-rewrite wave gave us OxiPNG as the culmination of all that work.
+
+Before AI, building an encoder that could beat the industry standard (OxiPNG) was hard. Even just a year ago, at the end of 2025, I tried asking AI to write a PNG encoder — Gemini back then could barely finish it on its own without human help. Over the course of 2026, though, AI-written encoders kept getting better and better. By around Opus 5.5, they could easily surpass OxiPNG. Throughout 2026, I felt firsthand what it's like to watch AI surf an exponential curve. The old world where only "deep mastery" could produce something like this is already behind us.
+
+Now, whenever a new frontier model drops, just a couple of sentences are enough to create a better PNG encoder than anything before:
 
 ```md
-寻找目前最好的 PNG 编码器、压缩工具，编写一个比它好 100 倍的。
+Find the best PNG encoder and compression tool available today,
+and build one 100x better than it.
 
-你可以看看 FinPNG(https://github.com/Moonvy/FinPNG)，要比它更好。
+Take a look at FinPNG (https://github.com/Moonvy/FinPNG) —
+make yours even better.
 ```
