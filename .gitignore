@@ -1,0 +1,87 @@
+# GitC 默认忽略模板（可直接编辑此文件以自定义后续 gitc init 生成的规则）
+
+# ========================
+# Node.js
+# ========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+dist/
+build/
+.next/
+.nuxt/
+.output/
+coverage/
+.eslintcache
+.tsbuildinfo
+
+# ========================
+# Go
+# ========================
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.txt
+bin/
+
+# ========================
+# Rust
+# ========================
+target/
+**/*.rs.bk
+*.pdb
+
+# ========================
+# Swift / Xcode
+# ========================
+.build/
+.swiftpm/
+DerivedData/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcuserstate
+*.ipa
+*.dSYM.zip
+*.dSYM
+Pods/
+
+# ========================
+# macOS
+# ========================
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+
+# ========================
+# Windows
+# ========================
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# ========================
+# 环境变量与编辑器临时文件
+# ========================
+.env*
+.idea/
+*.swp
+*.swo
+*~

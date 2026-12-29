@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN" data-level="o2">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title data-t="title">FinPNG：又快又小的 PNG 压缩</title>
+        <meta
+            name="description"
+            data-t-content="description"
+            content="FinPNG 是 PNG 压缩工具，默认无损：比 oxipng 更快，默认档也更小。命令行、浏览器和 Node 都能用，可以在网页里直接试。"
+        />
+        <meta name="theme-color" content="#0b6248" />
+        <script>
+            // 赶在页面画出之前定下语言，免得先闪一下中文。顺序：网址里的 ?lang、上次的选择、浏览器设置，
+            // 都不认识就用英文。结果写在 <html lang> 上，其余脚本与样式都从那里读
+            {
+                const root = document.documentElement
+                const supported = ["zh-CN", "en"]
+                const main = (tag) => tag.toLowerCase().split("-")[0]
+                let saved = null
+                try {
+                    saved = localStorage.getItem("lang")
+                } catch {}
+                const asked = new URLSearchParams(location.search).get("lang")
+                root.lang =
+                    [asked, saved, ...navigator.languages]
+                        .map((tag) => tag && supported.find((l) => main(l) === main(tag)))
+                        .find(Boolean) || "en"
+                // 译文换上之前先不显示；脚本载入失败时也要能看到页面
+                if (root.lang !== "zh-CN") {
+                    root.classList.add("is-translating")
+                    setTimeout(() => root.classList.remove("is-translating"), 3000)
+                }
+            }
+        </script>
+        <link rel="icon" href="./favicon-5k34mhhr.svg" />
+        
+    <link rel="stylesheet" crossorigin href="./index-aj6hkg8x.css"><script type="module" crossorigin src="./index-n6rbvgbn.js"></script></head>
+    <body>
+        <header class="TopBar" id="top">
+            <a class="logo" href="#top">FinPNG</a>
+            <nav aria-label="页面导航" data-t-label="nav.label">
+                <a href="#versus" data-t="nav.versus">对比</a><a href="#try" data-t="nav.try">试用</a>
+                <a href="#lossy" data-t="nav.lossy">有损</a><a href="#use" data-t="nav.use">用法</a><a href="#data" data-t="nav.data">数据</a>
+            </nav>
+            <span class="langs" id="langs"></span>
+            <fieldset class="picker" id="picker">
+                <legend data-t="level">力度</legend>
+            </fieldset>
+        </header>
+
+        <main>
+            <section class="Hero">
+                <svg id="wordmark" role="img" aria-label="像素字 FinPNG，列宽随指针伸缩" data-t-label="hero.wordmark"></svg>
+                <div class="intro">
+                    <h1 data-t="hero.title">全新的，最快的<br />PNG 编码器</h1>
+                    <div>
+                        <p data-t="hero.lead">FinPNG 同时带有无损、有损压缩，自带 Web/WASM 支持</p>
+                        <p class="actions">
+                            <a class="button" href="#try" data-t="hero.try">压一张试试</a><a href="#use" data-t="hero.install">安装使用</a>
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="Versus" id="versus">
+                <div class="head">
+                    <h2 data-t="versus.title">同一档比 oxipng，省时也省体积</h2>
+                    <p id="verdict"></p>
+                </div>
+                <div class="posters" id="posters" role="radiogroup" aria-label="选择力度" data-t-label="versus.pick"></div>
+            </section>
+
+            <section class="Try" id="try">
+                <div class="side">
+                    <h2 data-t="try.title">立即试试</h2>
+                    <p data-t="try.lead">
+                        这是真正的 FinPNG，编译成 Wasm
+                        在你的浏览器里运行，图片不会上传。
+                    </p>
+                    <form>
+                        <fieldset class="level">
+                            <legend data-t="level">力度</legend>
+                            <span class="options"></span>
+                            <p></p>
+                        </fieldset>
+                        <fieldset>
+                            <legend data-t="try.quality">画质</legend>
+                            <label><input type="radio" name="lossy" value="" checked /><span data-t="try.lossless">无损</span></label
+                            ><label><input type="radio" name="lossy" value="5" />5</label
+                            ><label><input type="radio" name="lossy" value="4" />4</label
+                            ><label><input type="radio" name="lossy" value="3" />3</label
+                            ><label><input type="radio" name="lossy" value="2" />2</label
+                            ><label><input type="radio" name="lossy" value="1" />1</label>
+                            <p data-t="try.qualityHint">5 到 1 是有损压缩：5 最接近原图，1 体积最小。</p>
+                        </fieldset>
+                        <fieldset>
+                            <legend data-t="try.time">每张限时</legend>
+                            <label><input type="radio" name="time" value="" checked /><span data-t="try.noLimit">不限</span></label
+                            ><label><input type="radio" name="time" value="100" /><span>100 <span data-t="ms">毫秒</span></span></label
+                            ><label><input type="radio" name="time" value="500" /><span>500 <span data-t="ms">毫秒</span></span></label>
+                            <p data-t="try.timeHint">到点就交出目前最小的结果，最高用到当前力度。</p>
+                        </fieldset>
+                    </form>
+                    <p class="note" data-t="try.note">网页版每张图只用一个线程，比命令行版慢。</p>
+                </div>
+                <div class="drop">
+                    <svg role="img" aria-label="还没有图片" data-t-label="try.empty"></svg>
+                    <div class="result" hidden>
+                        <div class="SyncView"></div>
+                        <div class="Zoom">
+                            <button type="button" value="-1" data-t="zoomOut">缩小</button
+                            ><button type="button" value="1" data-t="zoomIn">放大</button>
+                            <span role="status"></span>
+                        </div>
+                    </div>
+                    <div class="bar">
+                        <strong class="total"></strong>
+                        <span role="status" data-t="try.drop">把 PNG 拖进来，可以一次放多张</span>
+                        <label class="button"
+                            ><input type="file" accept="image/png,.png" multiple /><span data-t="try.choose">选择图片</span></label
+                        >
+                        <button class="sample" type="button" data-t="try.sample">用首屏的字标试</button>
+                    </div>
+                </div>
+                <ul aria-label="逐张结果" data-t-label="try.results"></ul>
+            </section>
+
+            <section class="Why">
+                <h2 data-t="why.title">体积省在哪</h2>
+                <ul>
+                    <li>
+                        <h3 data-t="why.color">换更省的颜色存法</h3>
+                        <p data-t="why.colorText">颜色不多就改用调色板，没有彩色就改用灰度，哪种小用哪种。</p>
+                    </li>
+                    <li>
+                        <h3 data-t="why.filter">先试压，再选过滤方式</h3>
+                        <p data-t="why.filterText">抽几段画面真的压一遍，留下最小的几种，不靠经验公式猜。</p>
+                    </li>
+                    <li>
+                        <h3 data-t="why.region">不同区域分开处理</h3>
+                        <p data-t="why.regionText">截图里常有文字、照片和渐变，按行分区，各用最合适的方式。</p>
+                    </li>
+                    <li>
+                        <h3 data-t="why.match">算出最省的重复引用</h3>
+                        <p data-t="why.matchText">重复内容只存一次。比较各种引用组合，再按结果反复修正。</p>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="Lossy" id="lossy">
+                <div class="head">
+                    <h2 data-t="lossy.title">自带有损压缩模式，极致缩小体积</h2>
+                    <p class="lead"></p>
+                </div>
+                <div class="SyncView"></div>
+                <div class="side">
+                    <form></form>
+                    <div class="Zoom">
+                        <button type="button" value="-1" data-t="zoomOut">缩小</button
+                        ><button type="button" value="1" data-t="zoomIn">放大</button>
+                        <span role="status"></span>
+                    </div>
+                    <p data-t="lossy.hint">在图上拖动可以移动，滚轮可以缩放，四张始终同步。</p>
+                </div>
+                <div class="total">
+                    <h3></h3>
+                    <ul></ul>
+                    <p class="note"></p>
+                </div>
+            </section>
+
+            <section class="Use" id="use">
+                <h2 data-t="use.title">命令行工具与 Web 支持</h2>
+                <div class="steps">
+                    <div>
+                        <h3 data-t="use.cli">命令行</h3>
+                        <p data-t="use.run">支持 macOS、Linux、Windows。直接替换原文件，压不小的保持原样：</p>
+                        <div class="code">
+                            <pre><code>finpng <span data-flag>-o2</span> image.png</code></pre>
+                            <button class="copy" type="button" data-t="use.copy">复制</button>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 data-t="use.web">浏览器与 Node</h3>
+                        <p data-t="use.npm">从 npm 安装：</p>
+                        <div class="code">
+                            <pre><code>npm install finpng</code></pre>
+                            <button class="copy" type="button" data-t="use.copy">复制</button>
+                        </div>
+                        <p data-t="use.worker">在后台线程压缩，不卡界面。多张图用 optimizeBatch：</p>
+                        <div class="code">
+                            <pre><code>import { optimizeAsync } from "finpng"
+
+const { data } = await optimizeAsync(png, {
+    level: <span data-number>2</span>,
+    maxTime: 500, // <span data-t="use.ms">毫秒</span>
+})</code></pre>
+                            <button class="copy" type="button" data-t="use.copy">复制</button>
+                        </div>
+                    </div>
+                </div>
+                <h3 data-t="use.more">命令行的更多用法</h3>
+                <dl class="recipes">
+                    <div>
+                        <dt><code>finpng *.png</code></dt>
+                        <dd data-t="use.many">一次压多张，不写力度时用 o2</dd>
+                    </div>
+                    <div>
+                        <dt><code>finpng a.png --out b.png</code></dt>
+                        <dd data-t="use.out">写到另一个文件；写到另一个目录用 --dir</dd>
+                    </div>
+                    <div>
+                        <dt><code>finpng --max-time 500ms a.png</code></dt>
+                        <dd data-t="use.time">每张最多用 500 毫秒，自动选力度，来不及就保留原图</dd>
+                    </div>
+                    <div>
+                        <dt><code>finpng --lossy a.png --out b.png</code></dt>
+                        <dd data-t="use.lossy">有损压缩，体积小得多。可写 1 到 5，5 最接近原图，默认 3</dd>
+                    </div>
+                    <div>
+                        <dt><code>finpng --verify a.png</code></dt>
+                        <dd data-t="use.verify">写入前自检，与原图不符就不写入</dd>
+                    </div>
+                    <div>
+                        <dt><code>finpng --strip a.png</code></dt>
+                        <dd data-t="use.strip">去掉文字说明、EXIF 等不影响显示的信息</dd>
+                    </div>
+                    <div>
+                        <dt><code>finpng --max-memory 512M a.png</code></dt>
+                        <dd data-t="use.memory">限制内存用量，不够时跳过这张，继续下一张</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <section class="Data" id="data">
+                <div class="head">
+                    <h2 data-t="data.title">详细数据</h2>
+                    <p data-t="data.lead">
+                        数字是和 <span data-rival></span> 对应档位相比的体积变化。<span class="legend"
+                            ><span class="key is-smaller"></span>更小，</span
+                        ><span class="legend"><span class="key is-larger"></span>更大。</span
+                        >点列名展开那一档。
+                    </p>
+                    <fieldset class="rivals">
+                        <legend data-t="data.rival">对照</legend>
+                    </fieldset>
+                </div>
+                <table id="table" role="table"></table>
+                <p class="note">
+                    <span id="env"></span><span data-t="data.note"
+                        >用时指整个进程的实际用时，FinPNG 靠多线程缩短等待。</span
+                    ><span class="presets"></span>
+                </p>
+            </section>
+        </main>
+
+        <footer class="Footer">
+            <h2 data-t="footer.title">提供编码、解码、有损减色</h2>
+            <p data-t="footer.text">
+                FinPNG 用 Zig 写成，不依赖第三方库。命令行程序可用于 macOS、Linux、Windows，Wasm
+                版可用于浏览器和 Node。
+            </p>
+            <a href="#top" data-t="footer.top">回到顶部</a>
+        </footer>
+        
+    </body>
+</html>
